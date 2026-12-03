@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker</title>
+<style>
+  :root {
+    --food: #f97316; --transport: #0ea5e9; --study: #8b5cf6;
+    --bills: #ef4444; --shopping: #ec4899; --other: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif; margin: 0; padding: 16px; min-height: 100vh; color: #1f2937;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 40%, #ec4899 100%);
+    background-attachment: fixed;
+  }
+  main { max-width: 620px; margin: auto; }
+  h1 { text-align: center; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.25); margin: 8px 0 16px; }
+  .card { background: #fff; padding: 18px; border-radius: 16px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  h2 { margin: 0 0 12px; font-size: 1.1rem; }
+  form { display: grid; gap: 10px; }
+  input, select, button { font: inherit; padding: 10px; border: 2px solid #e5e7eb; border-radius: 10px; width: 100%; }
+  input:focus, select:focus { outline: none; border-color: #8b5cf6; }
+  button { cursor: pointer; border: none; color: #fff; font-weight: 600;
+           background: linear-gradient(90deg, #6366f1, #ec4899); transition: transform .1s; }
+  button:hover { transform: translateY(-1px); }
+  button.ghost { background: rgba(255,255,255,.2); width: auto; padding: 6px 14px; }
+  button.del { background: #ef4444; width: auto; padding: 4px 10px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tabs button { background: #e5e7eb; color: #4b5563; }
+  .tabs button.active { background: linear-gradient(90deg, #6366f1, #ec4899); color: #fff; }
+  .err { color: #dc2626; margin: 0; min-height: 1.2em; font-size: .9rem; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; color: #fff; margin-bottom: 12px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .stat { border-radius: 16px; padding: 14px; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  .stat.a { background: linear-gradient(135deg, #f97316, #ef4444); }
+  .stat.b { background: linear-gradient(135deg, #0ea5e9, #10b981); }
+  .stat small { opacity: .9; display: block; }
+  .stat strong { font-size: 1.4rem; }
+  .cat { padding: 6px 0; }
+  .cat .row { display: flex; justify-content: space-between; font-size: .95rem; }
+  .bar { background: #eef2ff; border-radius: 6px; height: 10px; margin-top: 4px; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 6px; }
+  ul { list-style: none; padding: 0; margin: 10px 0 0; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 8px;
+       border-left: 6px solid #ccc; border-radius: 6px; margin-bottom: 8px; background: #f9fafb; }
+  li small { color: #6b7280; display: block; }
+  .right { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .empty { color: #6b7280; border-left-color: #e5e7eb; }
+  .hidden { display: none; }
+  .Food { --c: var(--food); } .Transport { --c: var(--transport); } .Study { --c: var(--study); }
+  .Bills { --c: var(--bills); } .Shopping { --c: var(--shopping); } .Other { --c: var(--other); }
+  li[class] { border-left-color: var(--c, #ccc); }
+  .bar span { background: var(--c); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>💸 Expense Tracker</h1>
+
+  <!-- Login / Register -->
+  <div id="authView" class="card hidden">
+    <div class="tabs">
+      <button type="button" id="tabLogin" class="active">Log in</button>
+      <button type="button" id="tabRegister">Register</button>
+    </div>
+    <form id="authForm">
+      <input id="username" placeholder="Username" autocomplete="username" maxlength="20" aria-label="Username">
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+      <p class="err" id="authErr"></p>
+      <button type="submit" id="authBtn">Log in</button>
+    </form>
+  </div>
+
+  <!-- Tracker -->
+  <div id="appView" class="hidden">
+    <div class="topbar">
+      <strong id="hello"></strong>
+      <button type="button" class="ghost" id="logout">Log out</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat a"><small id="totalLabel">Total spent</small><strong id="total"></strong></div>
+      <div class="stat b"><small>Expenses</small><strong id="count"></strong></div>
+    </div>
+
+    <div class="card">
+      <h2>Add expense</h2>
+      <form id="form">
+        <input id="title" placeholder="What did you spend on?" maxlength="60" aria-label="Title">
+        <input id="amount" type="number" min="0" step="0.01" placeholder="Amount (BDT)" aria-label="Amount">
+        <select id="category" aria-label="Category"></select>
+        <input id="date" type="date" aria-label="Date">
+        <p class="err" id="err"></p>
+        <button type="submit">Add expense</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Spending by category</h2>
+      <div id="breakdown"></div>
+    </div>
+
+    <div class="card">
+      <h2>Expenses</h2>
+      <select id="filter" aria-label="Filter by category"></select>
+      <ul id="list"></ul>
+    </div>
+  </div>
+</main>
+
+<script>
+  const CATEGORIES = ["Food", "Transport", "Study", "Bills", "Shopping", "Other"];
+  const $ = id => document.getElementById(id);
+  const money = n => "৳" + n.toFixed(2);
+  let expenses = [];
+  let mode = "login";
+
+  async function api(url, method = "GET", body) {
+    const res = await fetch(url, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || "Something went wrong."), { status: res.status });
+    return data;
+  }
+
+  function today() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  // ----- views -----
+  function showAuth() {
+    $("appView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+  }
+  async function showApp(username) {
+    $("authView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    $("hello").textContent = "👋 Hi, " + username;
+    expenses = await api("/api/expenses");
+    render();
+  }
+
+  // ----- auth -----
+  function setMode(m) {
+    mode = m;
+    $("tabLogin").classList.toggle("active", m === "login");
+    $("tabRegister").classList.toggle("active", m === "register");
+    $("authBtn").textContent = m === "login" ? "Log in" : "Create account";
+    $("password").autocomplete = m === "login" ? "current-password" : "new-password";
+    $("authErr").textContent = "";
+  }
+  $("tabLogin").onclick = () => setMode("login");
+  $("tabRegister").onclick = () => setMode("register");
+
+  $("authForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      const r = await api(mode === "login" ? "/api/login" : "/api/register", "POST",
+        { username: $("username").value, password: $("password").value });
+      $("password").value = "";
+      await showApp(r.username);
+    } catch (err) { $("authErr").textContent = err.message; }
+  });
+
+  $("logout").onclick = async () => {
+    await api("/api/logout", "POST", {});
+    expenses = [];
+    $("username").value = "";
+    showAuth();
+  };
+
+  // ----- tracker -----
+  function render() {
+    const filter = $("filter").value || "All";
+    const visible = expenses.filter(x => filter === "All" || x.category === filter);
+    const total = visible.reduce((s, x) => s + x.amount, 0);
+    $("total").textContent = money(total);
+    $("totalLabel").textContent = filter === "All" ? "Total spent" : "Total (" + filter + ")";
+    $("count").textContent = visible.length;
+
+    const all = expenses.reduce((s, x) => s + x.amount, 0);
+    $("breakdown").innerHTML = "";
+    CATEGORIES.forEach(c => {
+      const sum = expenses.filter(x => x.category === c).reduce((s, x) => s + x.amount, 0);
+      if (!sum) return;
+      const pct = (sum / all) * 100;
+      const d = document.createElement("div");
+      d.className = "cat " + c;
+      d.innerHTML = `<div class="row"><span><i class="dot"></i>${c}</span><span>${money(sum)} (${pct.toFixed(0)}%)</span></div>
+                     <div class="bar"><span style="width:${pct}%"></span></div>`;
+      $("breakdown").appendChild(d);
+    });
+    if (!all) $("breakdown").innerHTML = '<p class="empty">Nothing to show yet.</p>';
+
+    $("list").innerHTML = "";
+    if (!visible.length) { $("list").innerHTML = '<li class="empty">No expenses yet.</li>'; return; }
+    visible.forEach(x => {
+      const li = document.createElement("li");
+      li.className = x.category;
+      const info = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = x.title;           // textContent prevents HTML injection
+      const small = document.createElement("small");
+      small.textContent = x.category + " · " + x.date;
+      info.append(strong, small);
+      const right = document.createElement("div");
+      right.className = "right";
+      const amt = document.createElement("span");
+      amt.textContent = money(x.amount);
+      const del = document.createElement("button");
+      del.className = "del"; del.textContent = "X";
+      del.setAttribute("aria-label", "Delete " + x.title);
+      del.onclick = async () => {
+        try { await api("/api/expenses/" + x.id, "DELETE"); expenses = expenses.filter(e => e.id !== x.id); render(); }
+        catch (err) { $("err").textContent = err.message; }
+      };
+      right.append(amt, del);
+      li.append(info, right);
+      $("list").appendChild(li);
+    });
+  }
+
+  $("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      const x = await api("/api/expenses", "POST", {
+        title: $("title").value, amount: $("amount").value,
+        category: $("category").value, date: $("date").value || today(),
+      });
+      expenses.unshift(x);
+      expenses.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+      $("err").textContent = ""; $("title").value = ""; $("amount").value = "";
+      render();
+    } catch (err) {
+      if (err.status === 401) return showAuth();
+      $("err").textContent = err.message;
+    }
+  });
+
+  // ----- start -----
+  $("category").innerHTML = CATEGORIES.map(c => `<option>${c}</option>`).join("");
+  $("filter").innerHTML = ["All", ...CATEGORIES].map(c => `<option>${c}</option>`).join("");
+  $("filter").addEventListener("change", render);
+  $("date").value = today();
+  api("/api/me").then(r => showApp(r.username)).catch(showAuth);
+</script>
+</body>
+</html>
